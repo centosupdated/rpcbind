@@ -1,6 +1,6 @@
 Name:           rpcbind
 Version:        0.2.0
-Release:        23%{?dist}
+Release:        26%{?dist}
 Summary:        Universal Addresses to RPC Program Number Mapper
 Group:          System Environment/Daemons
 License:        BSD
@@ -13,6 +13,8 @@ Source2: rpcbind.socket
 Source3: rpcbind.sysconfig
 
 Patch001: rpcbind-0_2_1-rc4.patch
+Patch002: rpcbind-0.2.0-warnings.patch
+Patch003: rpcbind-0.2.0-rpcinfo-mantypo.patch
 
 Requires: glibc-common setup
 Conflicts: man-pages < 2.43-12
@@ -34,6 +36,11 @@ RPC calls on a server on that machine.
 %prep
 %setup -q
 %patch001 -p1
+# 884165 - Package rpcbind-0.2.0-16.el7 failed RHEL7 RPMdiff testing
+%patch002 -p1
+# 963512 - Cmd rpcinfo usage info is not correct
+%patch003 -p1
+
 
 %build
 %ifarch s390 s390x
@@ -43,9 +50,11 @@ PIE="-fpie"
 %endif
 export PIE
 
+RELRO="-Wl,-z,relro,-z,now"
+
 RPCBUSR=rpc
 RPCBDIR=/var/lib/rpcbind
-CFLAGS="`echo $RPM_OPT_FLAGS $ARCH_OPT_FLAGS $PIE`"
+CFLAGS="`echo $RPM_OPT_FLAGS $ARCH_OPT_FLAGS $PIE $RELRO`"
 
 autoreconf -fisv
 %configure CFLAGS="$CFLAGS" LDFLAGS="-pie" \
@@ -65,7 +74,7 @@ mkdir -p %{buildroot}%{_mandir}/man8
 mkdir -p %{buildroot}/var/lib/rpcbind
 make DESTDIR=$RPM_BUILD_ROOT install
 
-mv -f ${RPM_BUILD_ROOT}%{_bindir}/rpcbind ${RPM_BUILD_ROOT}/sbin
+mv -f ${RPM_BUILD_ROOT}%{_bindir}/rpcbind ${RPM_BUILD_ROOT}%{_sbindir}
 mv -f ${RPM_BUILD_ROOT}%{_bindir}/rpcinfo ${RPM_BUILD_ROOT}%{_sbindir}
 install -m644 %{SOURCE1} %{buildroot}%{_unitdir}
 install -m644 %{SOURCE2} %{buildroot}%{_unitdir}
@@ -124,7 +133,7 @@ fi
 %defattr(-,root,root)
 %config(noreplace) /etc/sysconfig/rpcbind
 %doc AUTHORS ChangeLog README
-/sbin/rpcbind
+%{_sbindir}/rpcbind
 %{_sbindir}/rpcinfo
 %{_mandir}/man8/*
 %{_unitdir}/rpcbind.service
@@ -133,6 +142,17 @@ fi
 %dir %attr(700,rpc,rpc) /var/lib/rpcbind
 
 %changelog
+* Sat Nov 15 2014 Steve Dickson <steved@redhat.com> - 0.2.0-26
+- Moved rpcbind from /sbin to /usr/sbin (bz 1159683)
+
+* Mon Sep 22 2014 Steve Dickson <steved@redhat.com> - 0.2.0-25
+- Fixed some warnings in in6_fillscopeid() (bz 884165)
+- Fixed typo in rpcinfo manpage (bz 963512)
+- Removed unnecessary targets from rpcbind.service  (bz 1036791)
+
+* Fri Sep 19 2014 Steve Dickson <steved@redhat.com> - 0.2.0-24
+- Added the RELRO CFLAGS (bz 1092513)
+
 * Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 0.2.0-23
 - Mass rebuild 2014-01-24
 
