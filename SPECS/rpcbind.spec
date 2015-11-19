@@ -1,6 +1,6 @@
 Name:           rpcbind
 Version:        0.2.0
-Release:        26%{?dist}
+Release:        32%{?dist}
 Summary:        Universal Addresses to RPC Program Number Mapper
 Group:          System Environment/Daemons
 License:        BSD
@@ -11,15 +11,24 @@ Source0:        http://downloads.sourceforge.net/rpcbind/%{name}-%{version}.tar.
 Source1: rpcbind.service
 Source2: rpcbind.socket
 Source3: rpcbind.sysconfig
+Source4: rpcbind.conf
 
 Patch001: rpcbind-0_2_1-rc4.patch
 Patch002: rpcbind-0.2.0-warnings.patch
 Patch003: rpcbind-0.2.0-rpcinfo-mantypo.patch
+#
+# RHEL7.2
+#
+Patch004: rpcbind-0.2.0-configure.ac.patch
+Patch005: rpcbind-0.2.0-nss-altfiles.patch
+Patch006: rpcbind-0.2.0-systemd-socket.patch
+Patch007: rpcbind-0.2.0-good-term.patch
+Patch008: rpcbind-0.2.0-warmstart-noerror.patch
 
 Requires: glibc-common setup
 Conflicts: man-pages < 2.43-12
 BuildRequires: automake, autoconf, libtool, systemd-units
-BuildRequires: libtirpc-devel, quota-devel, tcp_wrappers-devel
+BuildRequires: libtirpc-devel, quota-devel, tcp_wrappers-devel, systemd-devel
 Requires(pre): coreutils shadow-utils
 Requires(post): chkconfig systemd-units systemd-sysv
 Requires(preun): systemd-units
@@ -40,7 +49,15 @@ RPC calls on a server on that machine.
 %patch002 -p1
 # 963512 - Cmd rpcinfo usage info is not correct
 %patch003 -p1
-
+# 1171291 - Add nss-altfiles to rpcbind user lookup path
+%patch004 -p1
+%patch005 -p1
+# 1203820 - First nfs mount command taking long time after every reboot
+%patch006 -p1
+# 1174653 - rpcbind does not shutdown cleanly 
+%patch007 -p1
+# 1227852 - rpcbind-0.2.0-27.el7 emits error messages after every reboot
+%patch008 -p1
 
 %build
 %ifarch s390 s390x
@@ -53,7 +70,7 @@ export PIE
 RELRO="-Wl,-z,relro,-z,now"
 
 RPCBUSR=rpc
-RPCBDIR=/var/lib/rpcbind
+RPCBDIR=/run/rpcbind
 CFLAGS="`echo $RPM_OPT_FLAGS $ARCH_OPT_FLAGS $PIE $RELRO`"
 
 autoreconf -fisv
@@ -61,6 +78,7 @@ autoreconf -fisv
     --enable-warmstarts \
     --with-statedir="$RPCBDIR" \
     --with-rpcuser="$RPCBUSR" \
+    --with-nss-modules="files altfiles" \
     --enable-libwrap \
     --enable-debug
 
@@ -71,6 +89,7 @@ rm -rf %{buildroot}
 mkdir -p %{buildroot}{/sbin,/usr/sbin,/etc/sysconfig}
 mkdir -p %{buildroot}%{_unitdir}
 mkdir -p %{buildroot}%{_mandir}/man8
+mkdir -p %{buildroot}%%{_prefix}/lib/tmpfiles.d/
 mkdir -p %{buildroot}/var/lib/rpcbind
 make DESTDIR=$RPM_BUILD_ROOT install
 
@@ -79,6 +98,8 @@ mv -f ${RPM_BUILD_ROOT}%{_bindir}/rpcinfo ${RPM_BUILD_ROOT}%{_sbindir}
 install -m644 %{SOURCE1} %{buildroot}%{_unitdir}
 install -m644 %{SOURCE2} %{buildroot}%{_unitdir}
 install -m644 %{SOURCE3} %{buildroot}/etc/sysconfig/rpcbind
+install -d -m 0755 %{buildroot}%{_prefix}/lib/tmpfiles.d/
+install -m644 %{SOURCE4} %{buildroot}%{_prefix}/lib/tmpfiles.d/rpcbind.conf
 
 %clean
 rm -rf %{buildroot}
@@ -129,6 +150,17 @@ fi
 /sbin/chkconfig --del rpcbind >/dev/null 2>&1 || :
 /bin/systemctl try-restart rpcbind.service >/dev/null 2>&1 || :
 
+%triggerun -- rpcbind > 0.2.0-26
+/bin/systemctl enable rpcbind.socket >/dev/null 2>&1 || :
+
+%triggerpostun -- rpcbind < 0.2.0-29
+[ ! -d /run/rpcbind ] && mkdir /run/rpcbind
+chown rpc:rpc /run/rpcbind
+[ -f /var/lib/rpcbind/rpcbind.xdr ] && \
+	mv /var/lib/rpcbind/rpcbind.xdr /run/rpcbind
+[ -f /var/lib/rpcbind/portmap.xdr ] && \
+	mv /var/lib/rpcbind/portmap.xdr /run/rpcbind
+
 %files
 %defattr(-,root,root)
 %config(noreplace) /etc/sysconfig/rpcbind
@@ -138,10 +170,33 @@ fi
 %{_mandir}/man8/*
 %{_unitdir}/rpcbind.service
 %{_unitdir}/rpcbind.socket
-
+%{_prefix}/lib/tmpfiles.d/rpcbind.conf
 %dir %attr(700,rpc,rpc) /var/lib/rpcbind
 
 %changelog
+* Fri Oct  2 2015 Steve Dickson <steved@redhat.com> - 0.2.0-32
+- Fixed typo in triggerpostu (bz 1268139)
+
+* Mon Sep 28 2015 Steve Dickson <steved@redhat.com> - 0.2.0-31
+- Use systemd-tmpfiles to create the warmstart direcory (bz 1240817)
+
+* Tue Sep 22 2015 Steve Dickson <steved@redhat.com> - 0.2.0-30
+- Create the warmstart file with the correct uid/gid (bz 1240817)
+
+* Thu Sep 10 2015 Steve Dickson <steved@redhat.com> - 0.2.0-29
+- Change RPCBDIR to be /run since that will exist after a
+  reboot and bindings wil be perserved during upgrades
+  but not reboots. (bz 1240817)
+
+* Thu Jul 30 2015 Steve Dickson <steved@redhat.com> - 0.2.0-28
+- Remove error message on warmstart (bz 1227852)
+
+* Mon May  4 2015 Steve Dickson <steved@redhat.com> - 0.2.0-27
+- Add nss-altfiles to rpcbind user lookup path (bz 1171291)
+- Add support for systemd socket activation (bz 1203820)
+- Added a tmpfiles.d configuration (bz 1181779)
+- Shutdown cleanly (bz 1174653)
+
 * Sat Nov 15 2014 Steve Dickson <steved@redhat.com> - 0.2.0-26
 - Moved rpcbind from /sbin to /usr/sbin (bz 1159683)
 
