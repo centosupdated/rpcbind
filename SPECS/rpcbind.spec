@@ -1,6 +1,6 @@
 Name:           rpcbind
 Version:        0.2.0
-Release:        33%{?dist}.1
+Release:        38%{?dist}
 Summary:        Universal Addresses to RPC Program Number Mapper
 Group:          System Environment/Daemons
 License:        BSD
@@ -25,9 +25,11 @@ Patch006: rpcbind-0.2.0-systemd-socket.patch
 Patch007: rpcbind-0.2.0-good-term.patch
 Patch008: rpcbind-0.2.0-warmstart-noerror.patch
 #
-# RHEL7.2-Z
+# RHEL7.3
 #
-Patch009: rpcbind-0.2.0-CVE20157236-memcorrup.patch
+Patch009: rpcbind-0.2.0-CVE20157236-memcorrup.patch 
+Patch010: rpcbind-0.2.0-debug.patch
+
 
 Requires: glibc-common setup
 Conflicts: man-pages < 2.43-12
@@ -62,8 +64,10 @@ RPC calls on a server on that machine.
 %patch007 -p1
 # 1227852 - rpcbind-0.2.0-27.el7 emits error messages after every reboot
 %patch008 -p1
-# 1283640 - CVE-2015-7236 rpcbind: Use-after-free vulnerability in PMAP_CALLIT
+# 1283641 - CVE-2015-7236 rpcbind: Use-after-free vulnerability in PMAP_CALLIT
 %patch009 -p1
+# 1358890 - Enable upstream debugging
+%patch010 -p1
 
 %build
 %ifarch s390 s390x
@@ -112,20 +116,16 @@ rm -rf %{buildroot}
 
 %pre
 
-# Check the validity of the rpc uid and gid.
-# If they don't exist, create them
-# If they exist but are the wrong value, remove them 
-#   and recreate them with the correct value
-# If they exist and are the correct value do nothing
-rpcid=`getent passwd rpc | cut -d: -f 3`
-if [ -n "$rpcid" -a "$rpcid" != "32" ]; then
-	/usr/sbin/userdel  rpc 2> /dev/null || :
-	/usr/sbin/groupdel rpc 2> /dev/null || : 
-fi
-if [ -z "$rpcid" -o "$rpcid" != "32" ]; then
-	/usr/sbin/groupadd -o -g 32 rpc > /dev/null 2>&1
-	/usr/sbin/useradd -o -l -c "Rpcbind Daemon" -d /var/lib/rpcbind -g 32 \
-    	-M -s /sbin/nologin -u 32 rpc > /dev/null 2>&1
+# Softly static allocate the rpc uid and gid.
+getent group rpc >/dev/null || groupadd -f -g 32 -r rpc
+if ! getent passwd rpc >/dev/null ; then
+       if ! getent passwd 32 >/dev/null ; then
+          useradd -l -c "Rpcbind Daemon" -d /var/lib/rpcbind  \
+             -g rpc -M -s /sbin/nologin -o -u 32 rpc > /dev/null 2>&1
+       else
+          useradd -l -c "Rpcbind Daemon" -d /var/lib/rpcbind  \
+             -g rpc -M -s /sbin/nologin rpc > /dev/null 2>&1
+       fi
 fi
 %post
 if [ $1 -eq 1 ] ; then 
@@ -138,8 +138,6 @@ if [ $1 -eq 0 ]; then
 	# Package removal, not upgrade
 	/bin/systemctl --no-reload disable rpcbind.service >/dev/null 2>&1 || :
 	/bin/systemctl stop rpcbind.service >/dev/null 2>&1 || :
-	/usr/sbin/userdel  rpc 2>/dev/null || :
-	/usr/sbin/groupdel rpc 2>/dev/null || :
 	rm -rf /var/lib/rpcbind
 fi
 
@@ -183,11 +181,22 @@ fi
 %dir %attr(700,rpc,rpc) /var/lib/rpcbind
 
 %changelog
-* Tue May  3 2016 Steve Dickson <steved@redhat.com> - 0.2.0-33.el7_2.1
-- Restart rpcbind.socket on restarts (bz 1325769)
+* Tue Aug  2 2016 Steve Dickson <steved@redhat.com> - 0.2.0-38
+- Removing the braces from the ${RPCBIND_ARGS} in rpcbind.service (bz 1362232)
 
-* Mon Nov 30 2015 Steve Dickson <steved@redhat.com> - 0.2.0-33.el7_2
-- Fix memory corruption in PMAP_CALLIT code (bz 1283640)
+* Fri Jul 29 2016 Steve Dickson <steved@redhat.com> - 0.2.0-37
+- Make sure rpcbind.socket listens for remote IPv6 connections (bz 1359592)
+
+* Thu Jul 21 2016 Steve Dickson <steved@redhat.com> - 0.2.0-36
+- Added upstream debugging (bz 1358890)
+
+* Sat Apr  9 2016 Steve Dickson <steved@redhat.com> - 0.2.0-35
+- Restart rpcbind.socket on restarts (bz 1303751)
+- Added localhost:111 to rpcbind socket activation (bz 1293430)
+- Soft static allocate rpc uid/gid (bz 1321279)
+
+* Mon Nov 30 2015 Steve Dickson <steved@redhat.com> - 0.2.0-34
+- Fix memory corruption in PMAP_CALLIT code (bz 1283641)
 
 * Tue Oct 20 2015 Steve Dickson <steved@redhat.com> - 0.2.0-33
 - More triggerpostu typos (bz 1272841)
