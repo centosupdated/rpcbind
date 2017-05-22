@@ -29,6 +29,10 @@ Patch008: rpcbind-0.2.0-warmstart-noerror.patch
 #
 Patch009: rpcbind-0.2.0-CVE20157236-memcorrup.patch 
 Patch010: rpcbind-0.2.0-debug.patch
+#
+# RHEL7.3-Z
+#
+Patch011: rpcbind-0.2.0-memleaks.patch
 
 
 Requires: glibc-common setup
@@ -68,6 +72,8 @@ RPC calls on a server on that machine.
 %patch009 -p1
 # 1358890 - Enable upstream debugging
 %patch010 -p1
+# 1449462 - CVE-2017-8779 rpcbind: libtirpc, libntirpc: Memory leak...
+%patch011 -p1
 
 %build
 %ifarch s390 s390x
@@ -181,6 +187,9 @@ fi
 %dir %attr(700,rpc,rpc) /var/lib/rpcbind
 
 %changelog
+* Wed May 17 2017 Steve Dickson <steved@redhat.com> - 0.2.0-38_3
+- Fixed typo in memory leaks patch (bz 1449462)
+
 * Tue Aug  2 2016 Steve Dickson <steved@redhat.com> - 0.2.0-38
 - Removing the braces from the ${RPCBIND_ARGS} in rpcbind.service (bz 1362232)
 
