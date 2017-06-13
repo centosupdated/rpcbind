@@ -1,6 +1,6 @@
 Name:           rpcbind
 Version:        0.2.0
-Release:        38%{?dist}
+Release:        38%{?dist}.1
 Summary:        Universal Addresses to RPC Program Number Mapper
 Group:          System Environment/Daemons
 License:        BSD
@@ -33,6 +33,7 @@ Patch010: rpcbind-0.2.0-debug.patch
 # RHEL7.3-Z
 #
 Patch011: rpcbind-0.2.0-memleaks.patch
+Patch012: rpcbind-0.2.0-freeing-static-memory.patch
 
 
 Requires: glibc-common setup
@@ -74,6 +75,8 @@ RPC calls on a server on that machine.
 %patch010 -p1
 # 1449462 - CVE-2017-8779 rpcbind: libtirpc, libntirpc: Memory leak...
 %patch011 -p1
+# 1457172 - rpcbind crash on start 
+%patch012 -p1
 
 %build
 %ifarch s390 s390x
@@ -187,6 +190,9 @@ fi
 %dir %attr(700,rpc,rpc) /var/lib/rpcbind
 
 %changelog
+* Wed May 31 2017 Steve Dickson <steved@redhat.com> - 0.2.0-38_3.1
+- Stop freeing static memory (bz 1457172)
+
 * Wed May 17 2017 Steve Dickson <steved@redhat.com> - 0.2.0-38_3
 - Fixed typo in memory leaks patch (bz 1449462)
 
