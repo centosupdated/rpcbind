@@ -1,6 +1,6 @@
 Name:           rpcbind
 Version:        0.2.0
-Release:        42%{?dist}
+Release:        44%{?dist}
 Summary:        Universal Addresses to RPC Program Number Mapper
 Group:          System Environment/Daemons
 License:        BSD
@@ -197,6 +197,12 @@ fi
 %dir %attr(700,rpc,rpc) /var/lib/rpcbind
 
 %changelog
+* Fri Jan  5 2018 Steve Dickson <steved@redhat.com> - 0.2.0-44
+* Removed ListenStream stanzas from rpcbind.socket (bz 1425758)
+
+* Wed Oct 25 2017 Steve Dickson <steved@redhat.com> - 0.2.0-43
+- Updated rpcbind.service to upstream version (bz 1425663)
+
 * Tue May 30 2017 Steve Dickson <steved@redhat.com> - 0.2.0-42
 - Stop freeing static memory (bz 1454876)
 

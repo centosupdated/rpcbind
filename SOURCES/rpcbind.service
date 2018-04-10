@@ -1,6 +1,11 @@
 [Unit]
 Description=RPC bind service
-Requires=rpcbind.socket
+DefaultDependencies=no
+
+# Make sure we use the IP addresses listed for
+# rpcbind.socket, no matter how this unit is started.
+Wants=rpcbind.socket
+After=rpcbind.socket
 After=systemd-tmpfiles-setup.service
 
 [Service]
@@ -9,4 +14,4 @@ EnvironmentFile=/etc/sysconfig/rpcbind
 ExecStart=/sbin/rpcbind -w $RPCBIND_ARGS
 
 [Install]
-Also=rpcbind.socket
+WantedBy=multi-user.target
