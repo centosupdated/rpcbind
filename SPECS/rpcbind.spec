@@ -4,7 +4,7 @@
 
 Name:           rpcbind
 Version:        1.2.5
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Universal Addresses to RPC Program Number Mapper
 Group:          System Environment/Daemons
 License:        BSD
@@ -141,6 +141,9 @@ fi
 %attr(0700, %{rpcbind_user_group}, %{rpcbind_user_group}) %dir %{rpcbind_state_dir}
 
 %changelog
+* Fri Jul 26 2019 Steve Dickson <steved@redhat.com> - 1.2.5-4
+- Enable gating using reverse dependency testing of nfs-utils (bz 1681967
+
 * Sat Oct 20 2018 Steve Dickson <steved@redhat.com> - 1.2.5-3
 - Update the URL (bz 1638664)
 
