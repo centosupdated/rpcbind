@@ -1,6 +1,6 @@
 Name:           rpcbind
 Version:        0.2.0
-Release:        48%{?dist}
+Release:        49%{?dist}
 Summary:        Universal Addresses to RPC Program Number Mapper
 Group:          System Environment/Daemons
 License:        BSD
@@ -203,6 +203,9 @@ fi
 %dir %attr(700,rpc,rpc) /var/lib/rpcbind
 
 %changelog
+* Thu Sep 26 2019 Steve Dickson <steved@redhat.com> - 0.2.0-49
+- Removed systemd socket units from rpcbind.socket (bz 1698969)
+
 * Tue Jan 22 2019 Steve Dickson <steved@redhat.com> - 0.2.0-48
 - rpcinfo: Fix stack buffer overflow (bz 1637567)
 
