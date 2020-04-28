@@ -4,7 +4,7 @@
 
 Name:           rpcbind
 Version:        1.2.5
-Release:        4%{?dist}
+Release:        7%{?dist}
 Summary:        Universal Addresses to RPC Program Number Mapper
 Group:          System Environment/Daemons
 License:        BSD
@@ -27,6 +27,11 @@ Requires(postun): systemd coreutils
 #
 Patch001: rpcbind-1.2.5-rpcinfo-bufoverflow.patch
 
+#
+# RHEL 8.2
+#
+Patch002: rpcbind-1.2.5-covscan-resource-leaks.patch
+
 Patch100: rpcbind-0.2.3-systemd-envfile.patch
 Patch101: rpcbind-0.2.3-systemd-tmpfiles.patch
 Patch102: rpcbind-0.2.4-runstatdir.patch
@@ -46,6 +51,9 @@ RPC calls on a server on that machine.
 
 # 1637565 - rpcinfo: Fix stack buffer overflow 
 %patch001 -p1
+
+# 1602680 - Please review important issues found by covscan...
+%patch002 -p1
 
 %patch100 -p1
 %patch101 -p1
@@ -141,6 +149,15 @@ fi
 %attr(0700, %{rpcbind_user_group}, %{rpcbind_user_group}) %dir %{rpcbind_state_dir}
 
 %changelog
+* Thu Feb  6 2020 Steve Dickson <steved@redhat.com> - 1.2.5-7
+- Clean up a error path found by a covscan (bz 1602680)
+
+* Thu Jan 16 2020 Steve Dickson <steved@redhat.com> - 1.2.5-6
+- Use sysconfig variable in service file (bz 1764985)
+
+* Mon Nov 11 2019 Steve Dickson <steved@redhat.com> - 1.2.5-5
+- Removed some issues found by covscan (bz 1602680)
+
 * Fri Jul 26 2019 Steve Dickson <steved@redhat.com> - 1.2.5-4
 - Enable gating using reverse dependency testing of nfs-utils (bz 1681967
 
