@@ -4,7 +4,7 @@
 
 Name:           rpcbind
 Version:        1.2.5
-Release:        5%{?dist}
+Release:        7%{?dist}
 Summary:        Universal Addresses to RPC Program Number Mapper
 Group:          System Environment/Daemons
 License:        BSD
@@ -149,6 +149,12 @@ fi
 %attr(0700, %{rpcbind_user_group}, %{rpcbind_user_group}) %dir %{rpcbind_state_dir}
 
 %changelog
+* Thu Feb  6 2020 Steve Dickson <steved@redhat.com> - 1.2.5-7
+- Clean up a error path found by a covscan (bz 1602680)
+
+* Thu Jan 16 2020 Steve Dickson <steved@redhat.com> - 1.2.5-6
+- Use sysconfig variable in service file (bz 1764985)
+
 * Mon Nov 11 2019 Steve Dickson <steved@redhat.com> - 1.2.5-5
 - Removed some issues found by covscan (bz 1602680)
 
