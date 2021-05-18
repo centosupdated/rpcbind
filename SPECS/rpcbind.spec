@@ -4,7 +4,7 @@
 
 Name:           rpcbind
 Version:        1.2.5
-Release:        7%{?dist}
+Release:        8%{?dist}
 Summary:        Universal Addresses to RPC Program Number Mapper
 Group:          System Environment/Daemons
 License:        BSD
@@ -32,6 +32,11 @@ Patch001: rpcbind-1.2.5-rpcinfo-bufoverflow.patch
 #
 Patch002: rpcbind-1.2.5-covscan-resource-leaks.patch
 
+#
+# RHEL 8.4
+#
+Patch003: rpcbind-1.2.5-dowgrade-priority-callit.patch
+
 Patch100: rpcbind-0.2.3-systemd-envfile.patch
 Patch101: rpcbind-0.2.3-systemd-tmpfiles.patch
 Patch102: rpcbind-0.2.4-runstatdir.patch
@@ -54,6 +59,9 @@ RPC calls on a server on that machine.
 
 # 1602680 - Please review important issues found by covscan...
 %patch002 -p1
+
+# 1897122 - rpcbind : downgrade priority for non-libwrap CALLIT logging
+%patch003 -p1
 
 %patch100 -p1
 %patch101 -p1
@@ -149,6 +157,9 @@ fi
 %attr(0700, %{rpcbind_user_group}, %{rpcbind_user_group}) %dir %{rpcbind_state_dir}
 
 %changelog
+* Thu Nov 19 2020 Steve Dickson <steved@redhat.com> - 1.2.5-8
+- security: dowgrade priority for non-libwrap CALLIT logging (bz 1897122)
+
 * Thu Feb  6 2020 Steve Dickson <steved@redhat.com> - 1.2.5-7
 - Clean up a error path found by a covscan (bz 1602680)
 
