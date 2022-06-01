@@ -4,7 +4,7 @@
 
 Name:           rpcbind
 Version:        1.2.5
-Release:        8%{?dist}
+Release:        9%{?dist}
 Summary:        Universal Addresses to RPC Program Number Mapper
 Group:          System Environment/Daemons
 License:        BSD
@@ -37,6 +37,11 @@ Patch002: rpcbind-1.2.5-covscan-resource-leaks.patch
 #
 Patch003: rpcbind-1.2.5-dowgrade-priority-callit.patch
 
+#
+# RHEL 8.7
+#
+Patch004: rpcbind-1.2.5-network_init.patch
+
 Patch100: rpcbind-0.2.3-systemd-envfile.patch
 Patch101: rpcbind-0.2.3-systemd-tmpfiles.patch
 Patch102: rpcbind-0.2.4-runstatdir.patch
@@ -62,6 +67,9 @@ RPC calls on a server on that machine.
 
 # 1897122 - rpcbind : downgrade priority for non-libwrap CALLIT logging
 %patch003 -p1
+
+# 1959003 -  network_init: initialize response addrinfo list to NULL
+%patch004 -p1
 
 %patch100 -p1
 %patch101 -p1
@@ -157,6 +165,9 @@ fi
 %attr(0700, %{rpcbind_user_group}, %{rpcbind_user_group}) %dir %{rpcbind_state_dir}
 
 %changelog
+* Tue May 31 2022 Steve Dickson <steved@redhat.com> - 1.2.5-9
+- network_init: initialize response addrinfo list to NULL (bz 1959003)
+
 * Thu Nov 19 2020 Steve Dickson <steved@redhat.com> - 1.2.5-8
 - security: dowgrade priority for non-libwrap CALLIT logging (bz 1897122)
 
